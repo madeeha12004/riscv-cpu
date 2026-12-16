@@ -1,0 +1,129 @@
+module rv32i_datapath (
+    input  logic        clk,
+    input  logic        reset,
+    input  logic        enable,
+
+    output logic [31:0] pc,
+    output logic [31:0] instruction,
+    output logic [31:0] alu_result,
+    output logic [31:0] read_data1,
+    output logic [31:0] read_data2,
+    output logic [31:0] immediate,
+    output logic        branch_taken
+);
+
+    logic [31:0] pc_plus_4;
+    logic [31:0] branch_target;
+    logic [31:0] jump_target;
+    logic [31:0] next_pc;
+
+    logic [31:0] write_data;
+
+    logic [4:0] rs1;
+    logic [4:0] rs2;
+    logic [4:0] rd;
+
+    logic reg_write;
+    logic alu_src;
+    logic mem_read;
+    logic mem_write;
+    logic mem_to_reg;
+    logic branch;
+    logic jump;
+    logic [2:0] imm_type;
+
+    logic zero;
+    logic [3:0] alu_op;
+    logic [31:0] operand_a;
+    logic [31:0] operand_b;
+
+    logic [1:0] pc_sel;
+    logic [2:0] funct3;
+
+    assign pc_plus_4 = pc + 32'd4;
+    assign branch_target = pc + immediate;
+    assign jump_target = pc + immediate;
+
+    assign write_data = alu_result;
+    assign funct3 = instruction[14:12];
+
+    instruction_memory imem (
+        .addr(pc),
+        .instruction(instruction)
+    );
+
+    instruction_decode decoder (
+        .clk(clk),
+        .reset(reset),
+        .instruction(instruction),
+        .write_data(write_data),
+        .read_data1(read_data1),
+        .read_data2(read_data2),
+        .rs1(rs1),
+        .rs2(rs2),
+        .rd(rd),
+        .reg_write(reg_write),
+        .alu_src(alu_src),
+        .mem_read(mem_read),
+        .mem_write(mem_write),
+        .mem_to_reg(mem_to_reg),
+        .branch(branch),
+        .jump(jump),
+        .imm_type(imm_type)
+    );
+
+    alu_datapath execute (
+        .read_data1(read_data1),
+        .read_data2(read_data2),
+        .instruction(instruction),
+        .imm_type(imm_type),
+        .alu_src(alu_src),
+        .alu_result(alu_result),
+        .zero(zero),
+        .immediate(immediate),
+        .alu_op(alu_op),
+        .operand_a(operand_a),
+        .operand_b(operand_b)
+    );
+
+    always_comb begin
+        branch_taken = 1'b0;
+
+        if (branch) begin
+            case (funct3)
+                3'b000: branch_taken = zero;
+                3'b001: branch_taken = !zero;
+                3'b100: branch_taken = alu_result[0];
+                3'b101: branch_taken = !alu_result[0];
+                3'b110: branch_taken = alu_result[0];
+                3'b111: branch_taken = !alu_result[0];
+                default: branch_taken = 1'b0;
+            endcase
+        end
+    end
+
+    always_comb begin
+        pc_sel = 2'b00;
+
+        if (jump)
+            pc_sel = 2'b10;
+        else if (branch_taken)
+            pc_sel = 2'b01;
+    end
+
+    pc_mux next_pc_mux (
+        .pc_plus_4(pc_plus_4),
+        .branch_target(branch_target),
+        .jump_target(jump_target),
+        .pc_sel(pc_sel),
+        .next_pc(next_pc)
+    );
+
+    always_ff @(posedge clk) begin
+        if (reset)
+            pc <= 32'b0;
+        else if (enable)
+            pc <= next_pc;
+    end
+
+endmodule
