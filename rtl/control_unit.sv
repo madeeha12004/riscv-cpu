@@ -1,3 +1,4 @@
+
 module control_unit (
     input logic [6:0] opcode,
 
@@ -66,6 +67,16 @@ module control_unit (
                 jalr      = 1'b1;
                 alu_src   = 1'b1;
                 imm_type  = 3'b000;
+            end
+
+            7'b0110111: begin
+                reg_write = 1'b1;
+                imm_type  = 3'b011;
+            end
+
+            7'b0010111: begin
+                reg_write = 1'b1;
+                imm_type  = 3'b011;
             end
 
             default: begin

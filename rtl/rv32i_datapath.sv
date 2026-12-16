@@ -22,6 +22,7 @@ module rv32i_datapath (
     logic [31:0] write_data;
     logic [31:0] memory_read_data;
     logic [31:0] load_result;
+    logic [31:0] alu_raw_result;
 
     logic [7:0] selected_byte;
     logic [15:0] selected_half;
@@ -48,12 +49,18 @@ module rv32i_datapath (
     logic [1:0] pc_sel;
     logic [2:0] funct3;
 
+    logic is_lui;
+    logic is_auipc;
+
     assign pc_plus_4 = pc + 32'd4;
     assign branch_target = pc + immediate;
     assign jump_target = pc + immediate;
     assign jalr_target = (read_data1 + immediate) & 32'hFFFFFFFE;
 
     assign funct3 = instruction[14:12];
+
+    assign is_lui = (instruction[6:0] == 7'b0110111);
+    assign is_auipc = (instruction[6:0] == 7'b0010111);
 
     assign selected_byte = memory_read_data >> (8 * alu_result[1:0]);
     assign selected_half = memory_read_data >> (16 * alu_result[1]);
@@ -69,6 +76,15 @@ module rv32i_datapath (
             3'b101: load_result = {16'b0, selected_half};
             default: load_result = memory_read_data;
         endcase
+    end
+
+    always_comb begin
+        if (is_lui)
+            alu_result = immediate;
+        else if (is_auipc)
+            alu_result = pc + immediate;
+        else
+            alu_result = alu_raw_result;
     end
 
     always_comb begin
@@ -112,7 +128,7 @@ module rv32i_datapath (
         .instruction(instruction),
         .imm_type(imm_type),
         .alu_src(alu_src),
-        .alu_result(alu_result),
+        .alu_result(alu_raw_result),
         .zero(zero),
         .immediate(immediate),
         .alu_op(alu_op),
