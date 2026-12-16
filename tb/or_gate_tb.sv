@@ -1,3 +1,4 @@
+
 module or_gate_tb;
 
     logic a;
@@ -48,3 +49,5 @@ module or_gate_tb;
 
         $finish;
     end
+
+endmodule
