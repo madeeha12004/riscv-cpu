@@ -1,4 +1,3 @@
-
 module rv32i_datapath (
     input  logic        clk,
     input  logic        reset,
@@ -10,7 +9,8 @@ module rv32i_datapath (
     output logic [31:0] read_data1,
     output logic [31:0] read_data2,
     output logic [31:0] immediate,
-    output logic        branch_taken
+    output logic        branch_taken,
+    output logic        illegal_instruction
 );
 
     logic [31:0] pc_plus_4;
@@ -30,6 +30,8 @@ module rv32i_datapath (
     logic [4:0] rs1;
     logic [4:0] rs2;
     logic [4:0] rd;
+
+    logic instruction_valid;
 
     logic reg_write;
     logic alu_src;
@@ -52,6 +54,8 @@ module rv32i_datapath (
     logic is_lui;
     logic is_auipc;
 
+    assign illegal_instruction = ~instruction_valid;
+
     assign pc_plus_4 = pc + 32'd4;
     assign branch_target = pc + immediate;
     assign jump_target = pc + immediate;
@@ -64,6 +68,11 @@ module rv32i_datapath (
 
     assign selected_byte = memory_read_data >> (8 * alu_result[1:0]);
     assign selected_half = memory_read_data >> (16 * alu_result[1]);
+
+    instruction_validator validator (
+        .instruction(instruction),
+        .instruction_valid(instruction_valid)
+    );
 
     always_comb begin
         load_result = memory_read_data;
@@ -88,9 +97,9 @@ module rv32i_datapath (
     end
 
     always_comb begin
-        if (jump)
+        if (jump && instruction_valid)
             write_data = pc_plus_4;
-        else if (mem_to_reg)
+        else if (mem_to_reg && instruction_valid)
             write_data = load_result;
         else
             write_data = alu_result;
@@ -104,6 +113,7 @@ module rv32i_datapath (
     instruction_decode decoder (
         .clk(clk),
         .reset(reset),
+        .instruction_valid(instruction_valid),
         .instruction(instruction),
         .write_data(write_data),
         .read_data1(read_data1),

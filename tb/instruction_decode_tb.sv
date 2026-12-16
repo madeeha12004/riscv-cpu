@@ -4,6 +4,7 @@ module instruction_decode_tb;
 
     logic clk;
     logic reset;
+    logic instruction_valid;
     logic [31:0] instruction;
     logic [31:0] write_data;
 
@@ -21,6 +22,7 @@ module instruction_decode_tb;
     logic mem_to_reg;
     logic branch;
     logic jump;
+    logic jalr;
     logic [2:0] imm_type;
 
     integer passed = 0;
@@ -29,6 +31,7 @@ module instruction_decode_tb;
     instruction_decode dut (
         .clk(clk),
         .reset(reset),
+        .instruction_valid(instruction_valid),
         .instruction(instruction),
         .write_data(write_data),
         .read_data1(read_data1),
@@ -43,6 +46,7 @@ module instruction_decode_tb;
         .mem_to_reg(mem_to_reg),
         .branch(branch),
         .jump(jump),
+        .jalr(jalr),
         .imm_type(imm_type)
     );
 
@@ -67,12 +71,12 @@ module instruction_decode_tb;
     endtask
 
     initial begin
-
         $dumpfile("sim/instruction_decode.vcd");
         $dumpvars(0, instruction_decode_tb);
 
         clk = 0;
         reset = 1;
+        instruction_valid = 1;
         instruction = 0;
         write_data = 0;
 
@@ -125,11 +129,26 @@ module instruction_decode_tb;
         check_value({31'b0, jump}, 32'd1, "JAL jump control");
         check_value({28'b0, imm_type}, 32'd4, "JAL immediate type");
 
+        instruction = 32'h000000E7;
+        #1;
+
+        check_value({31'b0, jalr}, 32'd1, "JALR control");
+
         instruction = 32'h00000013;
         #1;
 
         check_value({31'b0, reg_write}, 32'd1, "ADDI x0 control");
         check_value(read_data1, 32'd0, "x0 always reads zero");
+
+        instruction_valid = 0;
+        #1;
+
+        check_value({31'b0, reg_write}, 32'd0, "Invalid instruction blocks register write");
+        check_value({31'b0, mem_write}, 32'd0, "Invalid instruction blocks memory write");
+        check_value({31'b0, mem_read}, 32'd0, "Invalid instruction blocks memory read");
+        check_value({31'b0, branch}, 32'd0, "Invalid instruction blocks branch");
+        check_value({31'b0, jump}, 32'd0, "Invalid instruction blocks jump");
+        check_value({31'b0, jalr}, 32'd0, "Invalid instruction blocks JALR");
 
         $display("--------------------------------");
         $display("INSTRUCTION DECODE TEST SUMMARY");
@@ -137,8 +156,10 @@ module instruction_decode_tb;
         $display("Failed: %0d", failed);
         $display("--------------------------------");
 
-        $finish;
+        if (failed != 0)
+            $fatal(1, "Instruction decode tests failed");
 
+        $finish;
     end
 
 endmodule
