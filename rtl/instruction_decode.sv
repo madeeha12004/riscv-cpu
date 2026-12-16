@@ -1,3 +1,4 @@
+
 module instruction_decode (
     input  logic        clk,
     input  logic        reset,
@@ -18,6 +19,7 @@ module instruction_decode (
     output logic mem_to_reg,
     output logic branch,
     output logic jump,
+    output logic jalr,
     output logic [2:0] imm_type
 );
 
@@ -30,6 +32,7 @@ module instruction_decode (
         .mem_to_reg(mem_to_reg),
         .branch(branch),
         .jump(jump),
+        .jalr(jalr),
         .imm_type(imm_type)
     );
 

@@ -1,3 +1,4 @@
+
 module rv32i_datapath (
     input  logic        clk,
     input  logic        reset,
@@ -15,6 +16,7 @@ module rv32i_datapath (
     logic [31:0] pc_plus_4;
     logic [31:0] branch_target;
     logic [31:0] jump_target;
+    logic [31:0] jalr_target;
     logic [31:0] next_pc;
 
     logic [31:0] write_data;
@@ -35,6 +37,7 @@ module rv32i_datapath (
     logic mem_to_reg;
     logic branch;
     logic jump;
+    logic jalr;
     logic [2:0] imm_type;
 
     logic zero;
@@ -48,6 +51,7 @@ module rv32i_datapath (
     assign pc_plus_4 = pc + 32'd4;
     assign branch_target = pc + immediate;
     assign jump_target = pc + immediate;
+    assign jalr_target = (read_data1 + immediate) & 32'hFFFFFFFE;
 
     assign funct3 = instruction[14:12];
 
@@ -67,7 +71,14 @@ module rv32i_datapath (
         endcase
     end
 
-    assign write_data = mem_to_reg ? load_result : alu_result;
+    always_comb begin
+        if (jump)
+            write_data = pc_plus_4;
+        else if (mem_to_reg)
+            write_data = load_result;
+        else
+            write_data = alu_result;
+    end
 
     instruction_memory imem (
         .addr(pc),
@@ -91,6 +102,7 @@ module rv32i_datapath (
         .mem_to_reg(mem_to_reg),
         .branch(branch),
         .jump(jump),
+        .jalr(jalr),
         .imm_type(imm_type)
     );
 
@@ -137,7 +149,9 @@ module rv32i_datapath (
     always_comb begin
         pc_sel = 2'b00;
 
-        if (jump)
+        if (jalr)
+            pc_sel = 2'b11;
+        else if (jump)
             pc_sel = 2'b10;
         else if (branch_taken)
             pc_sel = 2'b01;
@@ -147,6 +161,7 @@ module rv32i_datapath (
         .pc_plus_4(pc_plus_4),
         .branch_target(branch_target),
         .jump_target(jump_target),
+        .jalr_target(jalr_target),
         .pc_sel(pc_sel),
         .next_pc(next_pc)
     );
