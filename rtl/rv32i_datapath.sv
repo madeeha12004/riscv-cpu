@@ -1,4 +1,3 @@
-
 module rv32i_datapath (
     input  logic        clk,
     input  logic        reset,
@@ -20,6 +19,10 @@ module rv32i_datapath (
 
     logic [31:0] write_data;
     logic [31:0] memory_read_data;
+    logic [31:0] load_result;
+
+    logic [7:0] selected_byte;
+    logic [15:0] selected_half;
 
     logic [4:0] rs1;
     logic [4:0] rs2;
@@ -48,7 +51,23 @@ module rv32i_datapath (
 
     assign funct3 = instruction[14:12];
 
-    assign write_data = mem_to_reg ? memory_read_data : alu_result;
+    assign selected_byte = memory_read_data >> (8 * alu_result[1:0]);
+    assign selected_half = memory_read_data >> (16 * alu_result[1]);
+
+    always_comb begin
+        load_result = memory_read_data;
+
+        case (funct3)
+            3'b000: load_result = {{24{selected_byte[7]}}, selected_byte};
+            3'b001: load_result = {{16{selected_half[15]}}, selected_half};
+            3'b010: load_result = memory_read_data;
+            3'b100: load_result = {24'b0, selected_byte};
+            3'b101: load_result = {16'b0, selected_half};
+            default: load_result = memory_read_data;
+        endcase
+    end
+
+    assign write_data = mem_to_reg ? load_result : alu_result;
 
     instruction_memory imem (
         .addr(pc),
@@ -93,6 +112,7 @@ module rv32i_datapath (
         .clk(clk),
         .mem_read(mem_read),
         .mem_write(mem_write),
+        .funct3(funct3),
         .addr(alu_result),
         .write_data(read_data2),
         .read_data(memory_read_data)
