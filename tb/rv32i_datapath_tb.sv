@@ -1,3 +1,4 @@
+
 `timescale 1ns/1ps
 
 module rv32i_datapath_tb;
@@ -59,12 +60,17 @@ module rv32i_datapath_tb;
         reset = 1;
         enable = 0;
 
+        for (integer i = 0; i < 256; i = i + 1)
+            dut.dmem.memory[i] = 32'b0;
+
         dut.imem.memory[0] = 32'h00500093;
         dut.imem.memory[1] = 32'h00308113;
         dut.imem.memory[2] = 32'h002081B3;
         dut.imem.memory[3] = 32'h00208463;
         dut.imem.memory[4] = 32'h00100193;
-        dut.imem.memory[5] = 32'h00000013;
+        dut.imem.memory[5] = 32'h00302023;
+        dut.imem.memory[6] = 32'h00002203;
+        dut.imem.memory[7] = 32'h001202B3;
 
         @(negedge clk);
         reset = 0;
@@ -103,7 +109,7 @@ module rv32i_datapath_tb;
         @(negedge clk);
         #1;
         check_value(instruction, 32'h00208463, "Branch instruction fetch");
-        check_value(branch_taken, 32'd0, "BEQ is not taken when operands differ");
+        check_value(branch_taken, 32'd0, "BEQ is not taken");
 
         @(posedge clk);
         #1;
@@ -118,8 +124,36 @@ module rv32i_datapath_tb;
         #1;
         check_value(pc, 32'd20, "PC increments to 20");
 
+        @(negedge clk);
+        #1;
+        check_value(instruction, 32'h00302023, "SW instruction fetch");
+        check_value(alu_result, 32'd0, "SW calculates address zero");
+        check_value(read_data2, 32'd1, "SW reads value from x3");
+
+        @(posedge clk);
+        #1;
+        check_value(dut.dmem.memory[0], 32'd1, "SW stores one in memory");
+
+        @(negedge clk);
+        #1;
+        check_value(pc, 32'd24, "PC advances to 24");
+        check_value(instruction, 32'h00002203, "LW instruction fetch");
+        check_value(dut.memory_read_data, 32'd1, "LW reads value from memory");
+        check_value(alu_result, 32'd0, "LW calculates address zero");
+
+        @(posedge clk);
+        #1;
+        check_value(pc, 32'd28, "PC advances to 28");
+
+        @(negedge clk);
+        #1;
+        check_value(instruction, 32'h001202B3, "Final ADD instruction fetch");
+        check_value(read_data1, 32'd1, "Final ADD reads loaded x4");
+        check_value(read_data2, 32'd5, "Final ADD reads x1");
+        check_value(alu_result, 32'd6, "Final ADD calculates 1 plus 5");
+
         $display("--------------------------------");
-        $display("RV32I DATAPATH TEST SUMMARY");
+        $display("RV32I LOAD/STORE TEST SUMMARY");
         $display("Passed: %0d", passed);
         $display("Failed: %0d", failed);
         $display("--------------------------------");
