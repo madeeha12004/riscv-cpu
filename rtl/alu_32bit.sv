@@ -2,27 +2,30 @@
 module alu_32bit (
     input  logic [31:0] a,
     input  logic [31:0] b,
-    input  logic [2:0]  alu_op,
+    input  logic [3:0]  alu_op,
     output logic [31:0] result,
     output logic        zero
 );
 
     always_comb begin
 
-        
         result = 32'b0;
 
         case (alu_op)
 
-            3'b000: result = a + b;  // to ADD
+            4'b0000: result = a + b;                  // ADD
+            4'b0001: result = a - b;                  // SUB
+            4'b0010: result = a & b;                  // AND
+            4'b0011: result = a | b;                  // OR
+            4'b0100: result = a ^ b;                  // XOR
 
-            3'b001: result = a - b;  // to SUB
+            4'b0101: result = a << b[4:0];            // SLL
+            4'b0110: result = a >> b[4:0];            // SRL
+            4'b0111: result = $signed(a) >>> b[4:0];   // SRA
 
-            3'b010: result = a & b;  // to AND
+            4'b1000: result = ($signed(a) < $signed(b)) ? 32'd1 : 32'd0; // SLT
 
-            3'b011: result = a | b;  // to OR
-
-            3'b100: result = a ^ b;  // to XOR
+            4'b1001: result = (a < b) ? 32'd1 : 32'd0; // SLTU
 
             default: result = 32'b0;
 
@@ -30,7 +33,6 @@ module alu_32bit (
 
     end
 
-    
     assign zero = (result == 32'b0);
 
 endmodule
