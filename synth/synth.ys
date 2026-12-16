@@ -1,0 +1,43 @@
+read_verilog -sv rtl/alu_32bit.sv
+read_verilog -sv rtl/alu_control.sv
+read_verilog -sv rtl/alu_datapath.sv
+read_verilog -sv rtl/alu_operand_mux.sv
+read_verilog -sv rtl/and_gate.sv
+read_verilog -sv rtl/control_unit.sv
+read_verilog -sv rtl/d_flip_flop.sv
+read_verilog -sv rtl/data_memory.sv
+read_verilog -sv rtl/full_adder.sv
+read_verilog -sv rtl/half_adder.sv
+read_verilog -sv rtl/imm_gen.sv
+read_verilog -sv rtl/instruction_decode.sv
+read_verilog -sv rtl/instruction_memory.sv
+read_verilog -sv rtl/instruction_validator.sv
+read_verilog -sv rtl/jk_flip_flop.sv
+read_verilog -sv rtl/logic_combiner.sv
+read_verilog -sv rtl/mux_2to1.sv
+read_verilog -sv rtl/mux_4bit.sv
+read_verilog -sv rtl/mux_4to1.sv
+read_verilog -sv rtl/mux_4to1_4bit.sv
+read_verilog -sv rtl/not_gate.sv
+read_verilog -sv rtl/or_gate.sv
+read_verilog -sv rtl/pc_mux.sv
+read_verilog -sv rtl/program_counter.sv
+read_verilog -sv rtl/register_4bit.sv
+read_verilog -sv rtl/register_file_32bit.sv
+read_verilog -sv rtl/register_file_integration.sv
+read_verilog -sv rtl/ripple_carry_adder_4bit.sv
+read_verilog -sv rtl/rv32i_cpu.sv
+read_verilog -sv rtl/rv32i_datapath.sv
+read_verilog -sv rtl/subtractor_4bit.sv
+read_verilog -sv rtl/t_flip_flop.sv
+read_verilog -sv rtl/xor_gate.sv
+
+hierarchy -check -top rv32i_cpu
+proc
+opt
+memory
+opt
+techmap
+opt
+stat
+write_json synth/rv32i_cpu_netlist.json
